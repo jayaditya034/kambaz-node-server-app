@@ -30,16 +30,35 @@ mongoose
 
 const app = express();
 
-// CORS
+// ---------- CORS CONFIG ----------
+const allowedOrigins = [
+  // env value for prod (set this to your Vercel URL on Render)
+  process.env.CLIENT_URL || "http://localhost:3000",
+  // extra local dev port
+  "http://localhost:3001",
+  // explicit Vercel URL (in case CLIENT_URL is not set)
+  "https://kambaz-next-js-yaso-git-a6-jays-projects-b2ff6166.vercel.app",
+];
+
 app.use(
   cors({
-    origin: [
-      process.env.CLIENT_URL || "http://localhost:3000",
-      "http://localhost:3001",
-    ],
-    credentials: true,
+    origin(origin, callback) {
+      // allow server-to-server / tools with no origin
+      if (!origin) return callback(null, true);
+
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      console.log("❌ CORS blocked origin:", origin);
+      return callback(new Error("Not allowed by CORS"));
+    },
+    credentials: true, // allow cookies
   })
 );
+
+// ---------- SESSION CONFIG ----------
+app.set("trust proxy", 1); // needed for Render / proxies
 
 const sessionOptions = {
   secret: process.env.SESSION_SECRET || "kambaz",
@@ -48,18 +67,18 @@ const sessionOptions = {
 };
 
 if (process.env.SERVER_ENV !== "development") {
-  sessionOptions.proxy = true;
+  // Production / Render: secure, cross-site cookie
   sessionOptions.cookie = {
     sameSite: "none",
     secure: true,
-    domain: process.env.SERVER_URL,
+    // NOTE: no "domain" here; default (current host) is correct
   };
 }
 
 app.use(session(sessionOptions));
 app.use(express.json());
 
-// routes
+// ---------- ROUTES ----------
 Hello(app);
 Lab5(app);
 UserRoutes(app);
