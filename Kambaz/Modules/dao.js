@@ -1,30 +1,54 @@
 // kambaz-node-server-app/Kambaz/Modules/dao.js
 import * as db from "../Database/index.js";
 import { v4 as uuidv4 } from "uuid";
+import model from "../Courses/model.js";
 
-// create a module in the "Database"
-export function createModule(module) {
+// Create a new module embedded inside a course in MongoDB
+export async function createModule(courseId, module) {
   const newModule = { ...module, _id: uuidv4() };
-  db.modules = [...db.modules, newModule];
+  await model.updateOne(
+    { _id: courseId },
+    { $push: { modules: newModule } }
+  );
   return newModule;
 }
 
-// ✅ update a module by id
-export function updateModule(moduleId, moduleUpdates) {
-  const { modules } = db;
-  const module = modules.find((m) => m._id === moduleId);
-  if (!module) return null;
+
+// Update a module embedded inside a course in MongoDB
+export async function updateModule(courseId, moduleId, moduleUpdates) {
+  const course = await model.findById(courseId);
+  if (!course) {
+    return null;
+  }
+
+  // Find the embedded module in the course document
+  const module = (course.modules || []).find((m) => m._id === moduleId);
+  if (!module) {
+    return null;
+  }
+
   Object.assign(module, moduleUpdates);
+  await course.save();
   return module;
 }
 
-// delete a module by id
-export function deleteModule(moduleId) {
-  const { modules } = db;
-  db.modules = modules.filter((module) => module._id !== moduleId);
+
+// Delete a module embedded inside a course in MongoDB
+export async function deleteModule(courseId, moduleId) {
+  const status = await model.updateOne(
+    { _id: courseId },
+    { $pull: { modules: { _id: moduleId } } }
+  );
+  return status;
 }
 
-export function findModulesForCourse(courseId) {
-  const { modules } = db;
-  return modules.filter((module) => module.course === courseId);
+
+// 🔹 NEW: get modules for a course from MongoDB (embedded in course document)
+export async function findModulesForCourse(courseId) {
+  const course = await model.findById(courseId);
+  if (!course) {
+    return [];
+  }
+  // modules are embedded in the course document
+  return course.modules || [];
 }

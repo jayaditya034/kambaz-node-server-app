@@ -1,38 +1,35 @@
 // kambaz-node-server-app/Kambaz/Assignments/dao.js
-import * as db from "../Database/index.js";
-import { v4 as uuidv4 } from "uuid";
+import assignmentModel from "./model.js";
 
-export function findAssignmentsForCourse(courseId) {
-  const { assignments } = db;
-  return assignments.filter((assignment) => assignment.course === courseId);
+// All assignments for a course
+export async function findAssignmentsForCourse(courseId) {
+  return assignmentModel.find({ course: courseId });
 }
 
-export function findAssignmentById(assignmentId) {
-  const { assignments } = db;
-  return assignments.find((assignment) => assignment._id === assignmentId);
+// Single assignment by id
+export async function findAssignmentById(assignmentId) {
+  return assignmentModel.findById(assignmentId);
 }
 
-export function createAssignment(assignment) {
-  const newAssignment = { ...assignment, _id: uuidv4() };
-  db.assignments = [...db.assignments, newAssignment];
-  return newAssignment;
+// Create a new assignment (let Mongo generate _id)
+export async function createAssignment(assignment) {
+  // Drop any _id the client might send (e.g., "")
+  const { _id, ...rest } = assignment;
+  return assignmentModel.create(rest);
 }
 
-export function deleteAssignment(assignmentId) {
-  const { assignments } = db;
-  db.assignments = assignments.filter(
-    (assignment) => assignment._id !== assignmentId
+// Delete one assignment
+export async function deleteAssignment(assignmentId) {
+  return assignmentModel.deleteOne({ _id: assignmentId });
+}
+
+// Update one assignment and return the updated doc
+export async function updateAssignment(assignmentId, assignmentUpdates) {
+  // Don’t overwrite _id by accident
+  const { _id, ...rest } = assignmentUpdates;
+  return assignmentModel.findByIdAndUpdate(
+    assignmentId,
+    { $set: rest },
+    { new: true }
   );
-}
-
-export function updateAssignment(assignmentId, assignmentUpdates) {
-  const { assignments } = db;
-  const assignment = assignments.find(
-    (a) => a._id === assignmentId
-  );
-  if (!assignment) {
-    return null;
-  }
-  Object.assign(assignment, assignmentUpdates);
-  return assignment;
 }

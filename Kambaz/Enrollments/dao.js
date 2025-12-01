@@ -1,34 +1,52 @@
-// kambaz-node-server-app/Kambaz/Enrollments/dao.js
-import { v4 as uuidv4 } from "uuid";
-import * as db from "../Database/index.js";
+// Kambaz/Enrollments/dao.js
+import model from "./model.js";
 
-// Enroll a user in a course (avoid duplicate enrollments)
-export function enrollUserInCourse(userId, courseId) {
-  const { enrollments } = db;
-  const existing = enrollments.find(
-    (e) => e.user === userId && e.course === courseId
-  );
-  if (!existing) {
-    enrollments.push({
-      _id: uuidv4(),
+export default function EnrollmentsDao(db) {
+  async function findCoursesForUser(userId) {
+    const enrollments = await model
+      .find({ user: userId })
+      .populate("course");
+    return enrollments.map((enrollment) => enrollment.course);
+  }
+
+  async function findUsersForCourse(courseId) {
+    const enrollments = await model
+      .find({ course: courseId })
+      .populate("user");
+    return enrollments.map((enrollment) => enrollment.user);
+  }
+
+  // ✅ UPDATED: avoid duplicate key errors
+  async function enrollUserInCourse(userId, courseId) {
+    // Check if an enrollment already exists for this user + course
+    const existing = await model.findOne({ user: userId, course: courseId });
+    if (existing) {
+      // Already enrolled – just return the existing document
+      return existing;
+    }
+
+    // Otherwise, create a new enrollment
+    return model.create({
       user: userId,
       course: courseId,
+      _id: `${userId}-${courseId}`,
     });
   }
-}
 
-// Unenroll by mutating the array IN PLACE (no reassignment)
-export function unenrollUserFromCourse(userId, courseId) {
-  const { enrollments } = db;
-  const index = enrollments.findIndex(
-    (e) => e.user === userId && e.course === courseId
-  );
-  if (index !== -1) {
-    enrollments.splice(index, 1);
+  function unenrollUserFromCourse(user, course) {
+    return model.deleteOne({ user, course });
   }
-}
 
-export function findEnrollmentsForUser(userId) {
-  const { enrollments } = db;
-  return enrollments.filter((e) => e.user === userId);
+  // unenroll ALL users from a given course
+  function unenrollAllUsersFromCourse(courseId) {
+    return model.deleteMany({ course: courseId });
+  }
+
+  return {
+    findCoursesForUser,
+    findUsersForCourse,
+    enrollUserInCourse,
+    unenrollUserFromCourse,
+    unenrollAllUsersFromCourse,
+  };
 }
