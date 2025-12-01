@@ -1,30 +1,50 @@
 // Kambaz/Users/dao.js
-import * as db from "../Database/index.js";
+import model from "./model.js"; // Load the Mongoose User model
 import { v4 as uuidv4 } from "uuid";
 
-let { users } = db;
-
+// Create a new user document in MongoDB
 export const createUser = (user) => {
-  const newUser = { ...user, _id: uuidv4() };
-  users = [...users, newUser];
-  return newUser;
+  // Make sure we don't pass an existing _id from the client
+  const { _id, ...rest } = user;
+
+  const newUser = {
+    ...rest,
+    _id: uuidv4(),          // ✅ required string _id for our schema
+  };
+
+  // Insert new user into the collection and return the created doc
+  return model.create(newUser);
 };
 
-export const findAllUsers = () => users;
+// CRUD functions using the Mongoose model
 
-export const findUserById = (userId) =>
-  users.find((user) => user._id === userId);
+export const findAllUsers = () => model.find();
+
+export const findUserById = (userId) => model.findById(userId);
 
 export const findUserByUsername = (username) =>
-  users.find((user) => user.username === username);
+  model.findOne({ username });
 
 export const findUserByCredentials = (username, password) =>
-  users.find(
-    (user) => user.username === username && user.password === password
-  );
+  model.findOne({ username, password });
 
 export const updateUser = (userId, user) =>
-  (users = users.map((u) => (u._id === userId ? user : u)));
+  model.updateOne({ _id: userId }, { $set: user });
 
 export const deleteUser = (userId) =>
-  (users = users.filter((u) => u._id !== userId));
+  model.deleteOne({ _id: userId });
+
+/**
+ * 6.2.6.3 – filter users by role
+ */
+export const findUsersByRole = (role) => model.find({ role });
+
+/**
+ * 6.2.6.3 – filter users by partial first/last name
+ */
+export const findUsersByPartialName = (partialName) => {
+  const regex = new RegExp(partialName, "i"); // 'i' = case-insensitive
+  return model.find({
+    $or: [{ firstName: { $regex: regex } }, { lastName: { $regex: regex } }],
+  });
+};

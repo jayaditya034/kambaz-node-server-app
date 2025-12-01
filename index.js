@@ -3,6 +3,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import session from "express-session";
+import mongoose from "mongoose"; // Load the mongoose library
 
 import Hello from "./Hello.js";
 import Lab5 from "./Lab5/index.js";
@@ -12,9 +13,24 @@ import EnrollmentRoutes from "./Kambaz/Enrollments/route.js";
 import ModuleRoutes from "./Kambaz/Modules/routes.js";
 import AssignmentRoutes from "./Kambaz/Assignments/routes.js";
 
+// ✅ Use connection string from .env (fallback to local MongoDB)
+const CONNECTION_STRING =
+  process.env.DATABASE_CONNECTION_STRING ||
+  "mongodb://127.0.0.1:27017/kambaz";
+
+// ✅ Connect to MongoDB
+mongoose
+  .connect(CONNECTION_STRING)
+  .then(() => {
+    console.log("Connected to MongoDB:", CONNECTION_STRING);
+  })
+  .catch((err) => {
+    console.error("MongoDB connection error:", err);
+  });
+
 const app = express();
 
-// ✅ CORS: allow frontend & send cookies
+// CORS
 app.use(
   cors({
     origin: [
@@ -43,7 +59,7 @@ if (process.env.SERVER_ENV !== "development") {
 app.use(session(sessionOptions));
 app.use(express.json());
 
-// ✅ routes
+// routes
 Hello(app);
 Lab5(app);
 UserRoutes(app);
