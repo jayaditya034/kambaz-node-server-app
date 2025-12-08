@@ -38,6 +38,7 @@ const allowedOrigins = [
   "http://localhost:3001",
   // explicit Vercel URL (in case CLIENT_URL is not set)
   "https://kambaz-next-js-yaso-git-a6-jays-projects-b2ff6166.vercel.app",
+  "https://kambaz-next-js-git-a6-jays-projects-b2ff6166.vercel.app",
 ];
 
 app.use(
